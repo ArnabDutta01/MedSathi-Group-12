@@ -6,7 +6,7 @@
 
 ## Next
 - Finish Slice 1: Render deploy (user doing it; then check live URL).
-- Slice 1b built (tokens, DESIGN.md, mockups; contrast passes in 3 themes). Needs user sign-off on look. Then Slice 2.
+- Slice 1b redesigned (teal, Atkinson only): tokens + Today reference mockup done; contrast passes. Needs sign-off, then restyle the other 3 mockups/screens. Then Slice 2.
 
 ## Known issues / decisions
 - Slice 1: `npm run verify` 15/15 on real Supabase; Render not yet verified. Uses publishable/secret keys. Slice 5 push needs Firebase (FCM).

@@ -21,12 +21,12 @@ All paths are relative to `Group-12/`. Product name: **MedSathi** (app name, `ap
 ## §Design
 - Goal: looks designed by a person. Claude Design (`DesignSync` or the Artifact `design` intent) for the system and key mockups; `design:design-system`, `design:design-critique`, `design:accessibility-review`, `design:ux-copy` for review.
 - Tokens exported to `web/src/styles/tokens.css` and `mobile/src/theme.ts` (same values).
-- Direction: warm, editorial, calm — a good pharmacy leaflet or printed pill organiser, not a SaaS dashboard.
-- Colour: paper `#F7F3EC`, ink `#1E2A2F`, one terracotta/saffron accent used sparingly. Status = colour + icon + word.
-- Type: Fraunces or Source Serif headings; Atkinson Hyperlegible body, 18 px or larger.
-- Layout: generous, asymmetric, real hierarchy (one big "Next dose" card), hand-drawn-style pill/clock icons, plain warm microcopy.
-- Banned: purple/blue gradients, glassmorphism, emoji as icons, sparkles, identical card grids, centred hero text, generic icon-set everywhere, gradient text, Inter-everything, "Welcome back 👋".
-- Themes: light, dark (warm charcoal), high-contrast (black/white, yellow focus ring). WCAG AA min; AAA body text in high-contrast.
+- Direction: calm, tactile, editorial — Apple Health meets a paper prescription card. Utility first.
+- Colour: canvas `#F7F6F2`; white only for primary interactive surfaces; ink `#18181B`; one accent, teal `#0F766E`. Status colours for taken/missed/due only, always with words.
+- Type: Atkinson Hyperlegible only, tabular numbers for times and doses, 18 px minimum, strong heading/body size contrast.
+- Layout: single column, mobile first, generous padding, 1px lines and tint shifts for grouping, primary actions ≥52 px, visible focus rings.
+- Banned: purple/indigo/blue gradients, glassmorphism, glows and shadows, cards inside cards, icons in pastel circles, taglines or motivational banners, faint grey text, emoji as icons, centred hero text.
+- Themes: light, dark (neutral charcoal), high-contrast (black/white, yellow focus ring). WCAG AA min; AAA body text in high-contrast.
 
 ## §Cut list
 - Android only. No OCR/photos. No SMS/email.
