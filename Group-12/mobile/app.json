@@ -12,6 +12,7 @@
     ],
     "android": {
       "package": "com.medsathi.app",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F7F6F2",
         "foregroundImage": "./assets/android-icon-foreground.png",
