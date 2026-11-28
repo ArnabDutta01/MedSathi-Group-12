@@ -8,7 +8,7 @@
 - Slice 4 code done, phone check pending: `/today`, take, sync; native Today, SQLite cache + outbox, reminders, offline start. 16 API checks (local API) + offline sync test (mocked phone modules) pass.
 
 ## Next
-- Slice 4 left: phone checks for airplane-mode take, TalkBack, offline start (reminder confirmed on phone 28-Nov).
+- Slice 4 DONE: reminder, airplane-mode take and TalkBack confirmed on phone 28-Nov. Offline start with expired token not yet checked.
 - Suggested order (confirm with user): 7, 8, 6, then 5 if time (cuttable, push needs FCM), then 10. Slice 7 needs ANTHROPIC_API_KEY on Render.
 
 ## Known issues / decisions
