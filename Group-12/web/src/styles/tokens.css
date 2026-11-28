@@ -1,0 +1,76 @@
+/* MedSathi design tokens. Keep values identical to mobile/src/theme.ts (see docs/DESIGN.md).
+   Load fonts in index.html: Fraunces 600 and Atkinson Hyperlegible 400/700. */
+:root {
+  color-scheme: light;
+  --bg: #F7F3EC;
+  --surface: #FFFDF8;
+  --text: #1E2A2F;
+  --text-muted: #45545A;
+  --accent: #9E3F24;
+  --on-accent: #FFFDF8;
+  --line: #DDD3C2;          /* decorative dividers only */
+  --border: #7A6E5C;        /* control outlines */
+  --success: #285C32;
+  --warning: #6E4A00;
+  --danger: #8F1D1D;
+  --focus: #14567F;
+
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", Verdana, sans-serif;
+
+  --text-scale: 1;          /* 1 to 2, from profile.text_scale */
+  --fs-small: 1rem;
+  --fs-body: 1.125rem;
+  --fs-large: 1.375rem;
+  --fs-title: 1.75rem;
+  --fs-display: 2.5rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-control: 6px;
+  --radius-card: 14px;
+  --touch: 48px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-contrast="high"]) {
+    color-scheme: dark;
+    --bg: #211D1A; --surface: #2C2723; --text: #F3ECE1; --text-muted: #CBC1B3;
+    --accent: #F09A76; --on-accent: #211D1A; --line: #453E37; --border: #968A7B;
+    --success: #97D19F; --warning: #EBC269; --danger: #FFA69C; --focus: #93CAF0;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #211D1A; --surface: #2C2723; --text: #F3ECE1; --text-muted: #CBC1B3;
+  --accent: #F09A76; --on-accent: #211D1A; --line: #453E37; --border: #968A7B;
+  --success: #97D19F; --warning: #EBC269; --danger: #FFA69C; --focus: #93CAF0;
+}
+
+/* Must stay last: high contrast overrides both colour schemes. */
+:root[data-contrast="high"] {
+  color-scheme: dark;
+  --bg: #000000; --surface: #000000; --text: #FFFFFF; --text-muted: #FFFFFF;
+  --accent: #FFFFFF; --on-accent: #000000; --line: #FFFFFF; --border: #FFFFFF;
+  --success: #8CFF9A; --warning: #FFD400; --danger: #FFB8B0; --focus: #FFD400;
+}
+
+html { font-size: calc(100% * var(--text-scale)); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 600; line-height: 1.2; }
+button, input, select, textarea { font: inherit; min-height: var(--touch); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
