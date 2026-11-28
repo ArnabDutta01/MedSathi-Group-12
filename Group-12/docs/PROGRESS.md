@@ -8,10 +8,11 @@
 - Slice 4 code done, phone check pending: `/today`, take, sync; native Today, SQLite cache + outbox, reminders, offline start. 16 API checks (local API) + offline sync test (mocked phone modules) pass.
 
 ## Next
-- Finish Slice 4: push (Render deploys `/today`), new EAS dev build (exact-alarm permission), phone checks: reminder on the minute, airplane-mode take, TalkBack. Then Slice 5.
+- Finish Slice 4 (pushed, `/today` live on Render): new EAS dev build (exact-alarm permission), phone checks: reminder on the minute, airplane-mode take, TalkBack. Then Slice 5.
 
 ## Known issues / decisions
 - Live API https://medsathi-group-12.onrender.com sleeps after 15 idle min.
+- Phone loads dev web over http: no HTTPS-only browser APIs (broke "Add a time", fixed). Laptop IP change: update mobile/.env WEB_URL, restart Expo with --clear.
 - Web not deployed. Dev: `VITE_API_URL=<live>/api npm run dev -- --host`; mobile/.env WEB_URL = laptop LAN IP. Preview APK needs hosted https web + EAS env vars (`eas env:create`).
 - All native modules for later slices are already in the build. Slice 5 push needs Firebase (FCM). Everyone signs in once more after Slice 4 (new session key).
 - Slice 5 tick must create the day's events itself, and skip inactive medicines and `schedule_id` null (both can leave pending rows). Editing a time = new schedule row. openFDA US names only. Assistant/Dashboard mockups pre-redesign: follow DESIGN.md.

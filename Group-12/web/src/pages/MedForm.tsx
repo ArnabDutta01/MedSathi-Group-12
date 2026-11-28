@@ -15,8 +15,11 @@ type TimeRow = {
 
 const toRow = (s: Schedule): TimeRow => ({ ...s, key: s.id, dose_qty: String(s.dose_qty) });
 
+// Not crypto.randomUUID(): it is missing on plain http, which is how the phone loads the dev server.
+let newRows = 0;
+
 const emptyRow = (): TimeRow => ({
-  key: crypto.randomUUID(),
+  key: `new-${++newRows}`,
   time_of_day: '',
   days_of_week: EVERY_DAY,
   dose_qty: '1',
