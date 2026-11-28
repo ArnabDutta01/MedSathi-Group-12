@@ -67,7 +67,9 @@ export async function runTick(db: SupabaseClient, { only }: { only?: string[] } 
         .from('dose_events')
         .select('id,schedule_id,medication_id,scheduled_for')
         .eq('status', 'pending')
-        .in('patient_id', patientIds)
+        // Filtered here, not after: these rows stay pending for ever and would fill the limit.
+        .in('medication_id', [...medicationById.keys()])
+        .not('schedule_id', 'is', null)
         .lte('scheduled_for', ago(MISSED_AFTER_MS))
         .order('scheduled_for', { ascending: false })
         .limit(500),

@@ -13,13 +13,11 @@
 
 - Slice 5 code done, not deployed, push never reached a phone: tick, alerts, Expo push, stock use on take, consent toggle, token register/clear. `npm run verify:tick` passes (real Supabase, faked Expo; one case skipped until the migration is run).
 - Slice 9 code done, phone check pending: Today voice commands (next, read, "I took my X" then "yes"), summary read on opening Today with spoken feedback on. `npm run check:commands` (mobile) and a headless web audit (48 px, names, no sideways scroll, 3 themes, 2x text) pass.
+- Slice 10 done except phone run: `npm run seed -- --reset | --miss` (replaces seed.sql), docs/{ARCHITECTURE,DEMO,PHONE-TESTS}.md. Data path rehearsed twice on the spare account.
 
 ## Next
-- User: run `supabase/migrations/001_schedule_created_at.sql`; set CRON_SECRET on Render; cron-job.org job; Firebase (FCM) + new EAS build. Steps in docs/PHONE-TESTS.md.
-- Slice 6: after the user pushes (Render deploys new routes), phone check. Caregiver: asked to unlock (also after leaving the app), dashboard loads, no Today tab or reminders. Patient: code button under Medicines.
-- Slice 8 phone check: spoken goal → read aloud; "approve" → times on Today and Medicines; "cancel" saves nothing; also with TalkBack and 2x text (four tabs wrap).
-- Slice 4 DONE: reminder, airplane-mode take and TalkBack confirmed on phone 28-Nov. Offline start with expired token not yet checked.
-- Slice 10: also seed the care link and dose history (alerts come only from Slice 5 or the seed). Seed medicines need frequency in `instructions`, else the agent asks.
+- Work through docs/PHONE-TESTS.md: setup (migration 001 first), then phone checks for slices 5, 6, 8, 9. Then rehearse docs/DEMO.md twice.
+- Seed has NOT been run on patient@ (it deletes that account's data).
 
 ## Known issues / decisions
 - Dashboard counts doses 30 min late as missed without writing. Until migration 001 runs, a time added after its hour today shows as missed. No unlinking yet.
