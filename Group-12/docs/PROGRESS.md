@@ -27,5 +27,6 @@
 - All native modules for later slices are already in the build.  Everyone signs in once more after Slice 4 (new session key).
 - Dose taken offline but uploaded after 30 min still alerts the caregiver. Editing a time = new schedule row. openFDA US names only (unknown names show "could not be checked"). Conflict table covers only a few label-sourced pairs (`agent/conflicts.ts`). Assistant/Dashboard mockups pre-redesign: follow DESIGN.md.
 - Voice is tap-to-talk (en-IN); only exact phrases like "approve"/"cancel" count. After approval the app reloads the Medicines page (drops a half-filled form).
+- Voice does not recognise "amlodipine" on the test phone (recognizer word hints did not help). Demo says metformin by voice.
 - No undo for a take. Offline sign-out with an expired token may not work. Reminders cover today + tomorrow.
 - Demo assumed morning of 29-Nov; code freeze 07:00. All under `Group-12/`.
