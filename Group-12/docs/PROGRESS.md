@@ -14,10 +14,11 @@
 - Slice 5 code done, not deployed, push never reached a phone: tick, alerts, Expo push, stock use on take, consent toggle, token register/clear. `npm run verify:tick` passes (real Supabase, faked Expo; one case skipped until the migration is run).
 - Slice 9 code done, phone check pending: Today voice commands (next, read, "I took my X" then "yes"), summary read on opening Today with spoken feedback on. `npm run check:commands` (mobile) and a headless web audit (48 px, names, no sideways scroll, 3 themes, 2x text) pass.
 - Slice 10 done except phone run: `npm run seed -- --reset | --miss` (replaces seed.sql), docs/{ARCHITECTURE,DEMO,PHONE-TESTS}.md. Data path rehearsed twice on the spare account.
+- 28-Nov, phone (user): push with app open and closed, consent toggle, caregiver view and re-lock, TalkBack, large text + high contrast all pass.
 
 ## Next
-- Work through docs/PHONE-TESTS.md: setup (migration 001 first), then phone checks for slices 5, 6, 8, 9. Then rehearse docs/DEMO.md twice.
-- Seed has NOT been run on patient@ (it deletes that account's data).
+- Rehearse docs/DEMO.md twice (`npm run seed -- --reset` before each; it turns caregiver alerts off). Prepare the presentation.
+- Offline start with an expired sign-in: not checked.
 
 ## Known issues / decisions
 - Dashboard counts doses 30 min late as missed without writing. Until migration 001 runs, a time added after its hour today shows as missed. No unlinking yet.
