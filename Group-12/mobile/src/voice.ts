@@ -30,7 +30,12 @@ const PROBLEMS: Record<string, string> = {
 const PROBLEM = 'Voice did not work. Try again, or type instead.';
 
 /** Tap to talk: listens for one phrase. The app never listens unless the user asks it to. */
-export function useDictation(onHeard: (words: string) => void, onProblem: (message: string) => void) {
+export function useDictation(
+  onHeard: (words: string) => void,
+  onProblem: (message: string) => void,
+  // Words to expect, such as medicine names. Android 13 and later use them; older phones ignore them.
+  expected: string[] = [],
+) {
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState('');
   // False once the user stops, so a late result is ignored.
@@ -71,7 +76,9 @@ export function useDictation(onHeard: (words: string) => void, onProblem: (messa
       if (!permission.granted) return onProblem(PROBLEMS['not-allowed']);
       wanted.current = true;
       setListening(true);
-      ExpoSpeechRecognitionModule.start({ lang: 'en-IN', interimResults: true, continuous: false });
+      ExpoSpeechRecognitionModule.start({
+        lang: 'en-IN', interimResults: true, continuous: false, contextualStrings: expected,
+      });
     } catch {
       wanted.current = false;
       setListening(false);

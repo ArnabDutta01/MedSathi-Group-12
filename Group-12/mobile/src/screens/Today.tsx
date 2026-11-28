@@ -207,13 +207,17 @@ export function Today({ userId, visible, active, voiceOn }: {
       return answer(
         wanted.medicine === null
           ? 'No dose is waiting to be marked now. Nothing was changed.'
-          : `I found no dose of ${tidy(wanted.medicine)} waiting now. Nothing was changed.`,
+          : `I heard: ${heard}. I found no dose of ${tidy(wanted.medicine)} waiting now. Nothing was changed.`,
       );
     }
     answer(`I heard: ${heard}. Nothing was changed. ${COMMAND_HELP}`);
   }
 
-  const dictation = useDictation(command, (problem) => answer(problem));
+  const names = [...new Set((doses ?? []).map((d) => d.medication.name))];
+  const dictation = useDictation(command, (problem) => answer(problem), [
+    ...names,
+    ...names.map((name) => `I took my ${name}`),
+  ]);
 
   // Speech is stopped by App (tab change and lock). Stopping it here would cut off the next screen.
   useEffect(() => {

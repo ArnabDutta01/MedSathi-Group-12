@@ -20,6 +20,10 @@ says('I have just taken the metformin 500mg', took('metformin 500 mg'));
 says('mark amlodipine as taken', took('amlodipine'));
 says('I took it', took(null));
 says('I took my medicine', took(null));
+says('I took my metformin just now', took('metformin'));
+says('I took my metformin today.', took('metformin'));
+says("What's my next dose", { kind: 'next' });
+says('What do I take today', { kind: 'list' });
 for (const never of [
   'I did not take my metformin', "I haven't taken my metformin", 'I never took it', 'do not mark metformin as taken',
   'mark metformin as not taken', 'did I take my metformin', 'should I take my metformin', 'have I taken it',
@@ -51,6 +55,10 @@ check('up to an hour early', found('amlodipine'), 'd');
 check('not hours early', found('atorvastatin'), 'none');
 check('not twice', found('aspirin'), 'none');
 check('part of a name does not match', found('met'), 'none');
+check('a split name matches', found('met formin'), 'b');
+check('strength without its unit', found('metformin 500'), 'b');
+check('a wrong number does not match', found('metformin 50'), 'none');
+check('a wrong letter does not match', found('met forming'), 'none');
 check('"it" with two medicines waiting asks which', found(null), 'which');
 check('"it" with one medicine waiting', found(null, [day[1], day[4]]), 'b');
 check('two medicines with one first word ask which', found('insulin', [

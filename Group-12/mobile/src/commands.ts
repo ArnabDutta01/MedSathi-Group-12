@@ -35,8 +35,10 @@ const MARK = /^mark (.+) as taken$/;
 const ANY = /^(?:it|that|them|(?:my |the )?(?:medicine|medicines|tablet|tablets|pill|pills|dose))$/;
 
 export function parseTodayCommand(heard: string): Command | null {
-  const phrase = tidy(heard);
-  if (Object.hasOwn(PHRASES, phrase)) return { kind: PHRASES[phrase] };
+  // "just now" and "today" change nothing. "yesterday" is left in, so it matches no medicine.
+  const phrase = tidy(heard).replace(/(?<=.) (?:just now|right now|now|today)$/, '');
+  const whole = tidy(heard);
+  if (Object.hasOwn(PHRASES, whole)) return { kind: PHRASES[whole] };
   const what = (TOOK.exec(phrase) ?? MARK.exec(phrase))?.[1];
   if (!what) return null;
   if (ANY.test(what)) return { kind: 'took', medicine: null };
@@ -50,10 +52,15 @@ const EARLY_MS = 60 * 60_000;
 export const takeable = (doses: Dose[], now: number) =>
   doses.filter((d) => (d.status === 'pending' || d.status === 'missed') && Date.parse(d.scheduled_for) <= now + EARLY_MS);
 
-/** The whole name, the name with its strength, or the first word of the name. Nothing fuzzy. */
+// The recogniser may split a drug name ("met formin"), so spaces do not count. Every letter does.
+const joined = (words: string) => words.replace(/ /g, '');
+
+/** The whole name, with or without its strength, or the first word of the name. Nothing fuzzy. */
 function isCalled({ medication }: Dose, said: string) {
   const name = tidy(medication.name);
-  return [name, tidy(`${medication.name} ${medication.strength ?? ''}`), name.split(' ')[0]].includes(said);
+  const full = tidy(`${medication.name} ${medication.strength ?? ''}`);
+  // People often leave out the unit: "metformin 500".
+  return [name, full, full.replace(/ (?:mg|mcg|g|ml)$/, ''), name.split(' ')[0]].map(joined).includes(joined(said));
 }
 
 export type Match = { dose: Dose } | { problem: 'none' | 'which' };
