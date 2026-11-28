@@ -72,6 +72,10 @@
 | `POST /agent/proposals/:id/approve` | `{"step_ids":["s1"]}` | `{"status":"executed","results":[{"step_id","ok":true,"created":2}]}` |
 | `POST /agent/proposals/:id/reject` | – | `{"status":"rejected"}` |
 
+- `plan`: `goal` is 1–500 characters. `medication_ids` defaults to all active medicines; 400 if one is not yours or not active, or if there are none. Takes 10–45 s. 502 if the assistant is unavailable. A proposal may have no executable step (for example when a frequency is unknown: the `summary` asks).
+- `approve`: `step_ids` must be executable steps of the proposal (400). Repeating it returns the stored result. If saving fails, the result is `{"status":"failed",…}` with `ok:false` and nothing is written. `created` leaves out times the medicine already has. 409 if rejected, expired or still being saved.
+- `reject`: repeating it is fine; 409 after approval or expiry.
+
 ## §Internal
 - `POST /internal/tick` header `X-Cron-Secret` → `{"missed_marked","alerts_created","pushes_sent"}`.
 - cron-job.org calls it every 5 minutes (also keeps the Render free instance awake).

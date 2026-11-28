@@ -14,10 +14,12 @@
 | `lookup_drug` | `{name}` | `{name,generic_name,set_id,purpose,warnings[],interactions_text,source_url}` | none (openFDA `/drug/label.json`) |
 | `build_schedule` | `{medications:[{medication_id,frequency: once\|twice\|thrice\|bedtime,with_food}],wake_time,sleep_time,meal_times[]}` | `{slots:[{medication_id,time_of_day,with_food,why}]}` | none (deterministic code) |
 | `flag_conflicts` | `{medication_names[]}` | `{warnings:[{drugs[],text,advice:"Ask your doctor or pharmacist",source_url}]}` | none (openFDA interaction text + small curated table) |
-| `set_reminders` | `{slots[]}` | `{step_id}` | **writes nothing** — records a pending `create_schedules` step |
+| `set_reminders` | `{slots:[{medication_id,time_of_day,with_food,why}]}` (once per medicine) | `{step_id,already_set[]}` | **writes nothing** — records a pending `create_schedules` step |
 
 - No tool has a dose field. `dose_qty` always comes from the user's own records (default 1 when new).
 - The server rejects any `medication_id` that is not one of the caller's active medications.
+
+- The server also runs the conflict check on all chosen medicines after the loop, so warnings do not depend on the model calling `flag_conflicts`. An `info` step names medicines that could not be checked, or says that no flag does not mean safe.
 
 ## §System prompt rules
 - Organise and summarise only. Never suggest, change or calculate a dose, and never tell the user to start or stop a medicine.

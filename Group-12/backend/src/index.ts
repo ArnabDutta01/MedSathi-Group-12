@@ -3,6 +3,7 @@ import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import { requireAuth } from './auth.js';
 import { ApiError } from './errors.js';
+import { agent } from './routes/agent.js';
 import { doses } from './routes/doses.js';
 import { drugs } from './routes/drugs.js';
 import { me } from './routes/me.js';
@@ -21,7 +22,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.use('/api', requireAuth, me, medications, schedules, drugs, doses);
+app.use('/api', requireAuth, me, medications, schedules, drugs, doses, agent);
 
 app.use(() => {
   throw new ApiError(404, 'Not found');

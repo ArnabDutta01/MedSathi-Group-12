@@ -9,9 +9,11 @@
     "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "verify": "node --env-file-if-exists=.env scripts/verify-supabase.mjs"
+    "verify": "node --env-file-if-exists=.env scripts/verify-supabase.mjs",
+    "verify:agent": "tsx --env-file-if-exists=.env scripts/verify-agent.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@supabase/supabase-js": "^2.119.2",
     "cors": "^2.8.6",
     "express": "^5.3.0"
