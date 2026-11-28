@@ -148,11 +148,6 @@ alter table alerts enable row level security;
 
 create policy profiles_select on profiles for select using (id = auth.uid() or is_caregiver_of(id));
 create policy profiles_update on profiles for update using (id = auth.uid()) with check (id = auth.uid());
--- Users cannot change their own role or id.
-revoke update on profiles from anon, authenticated;
-grant update (full_name, timezone, theme, high_contrast, text_scale, voice_mode, push_token, notify_caregiver_on_missed)
-  on profiles to authenticated;
-
 create policy care_links_select on care_links for select
   using (patient_id = auth.uid() or caregiver_id = auth.uid());
 create policy care_links_insert on care_links for insert
@@ -177,5 +172,25 @@ create policy alerts_select on alerts for select
   using (patient_id = auth.uid() or is_caregiver_of(patient_id));
 create policy alerts_ack on alerts for update
   using (is_caregiver_of(patient_id)) with check (is_caregiver_of(patient_id));
-revoke update on alerts from anon, authenticated;
+
+-- §grants
+-- New Supabase projects do not expose new tables to the Data API, so grant explicitly.
+-- Revoke first so the result is the same on projects that still auto-grant.
+-- Grants decide which tables a role can touch; the policies above decide which rows.
+revoke all on profiles, care_links, medications, schedules, dose_events, agent_proposals, alerts
+  from anon, authenticated;
+grant usage on schema public to authenticated, service_role;
+
+grant select on profiles to authenticated;
+-- Users cannot change their own role or id.
+grant update (full_name, timezone, theme, high_contrast, text_scale, voice_mode, push_token, notify_caregiver_on_missed)
+  on profiles to authenticated;
+grant select, insert on care_links to authenticated;
+grant select, insert, update, delete on medications, schedules, dose_events to authenticated;
+grant select, insert, update on agent_proposals to authenticated; -- never deleted (audit trail)
+grant select on alerts to authenticated;
 grant update (acknowledged_at) on alerts to authenticated;
+
+grant select, insert, update, delete
+  on profiles, care_links, medications, schedules, dose_events, agent_proposals, alerts to service_role;
+grant execute on function is_caregiver_of(uuid) to authenticated, service_role;
