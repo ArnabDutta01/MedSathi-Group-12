@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "MedSathi",
+    "slug": "medsathi",
+    "scheme": "medsathi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["android"],
+    "android": {
+      "package": "com.medsathi.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F7F6F2",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-dev-client",
+      "expo-font",
+      "expo-secure-store",
+      "expo-local-authentication",
+      "expo-notifications",
+      "expo-sqlite",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MedSathi uses the microphone so you can speak to it.",
+          "speechRecognitionPermission": "MedSathi turns your speech into text."
+        }
+      ]
+    ]
+  }
+}

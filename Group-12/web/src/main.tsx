@@ -1,13 +1,12 @@
-import type { Session } from '@supabase/supabase-js';
 import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, type Profile } from './api';
-import { supabase } from './auth';
+import { inApp, listenToApp, supabase, type DisplaySettings, type User } from './auth';
 import { Medications } from './pages/Medications';
 import './styles/tokens.css';
 import './styles/app.css';
 
-function applyDisplay(profile: Profile) {
+function applyDisplay(profile: DisplaySettings) {
   const root = document.documentElement;
   if (profile.theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = profile.theme;
@@ -51,28 +50,41 @@ function Login() {
 }
 
 function App() {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const userId = session?.user.id;
+  // undefined while loading, null when signed out.
+  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const userId = user?.id;
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    if (inApp) {
+      return listenToApp((next, display) => {
+        applyDisplay(display);
+        setUser(next);
+      });
+    }
+    const { data } = supabase.auth.onAuthStateChange((_event, session) =>
+      setUser(session ? { id: session.user.id, email: session.user.email ?? '' } : null),
+    );
     return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
+    // Inside the app, display settings arrive with the sign-in message instead.
     // Display settings are a nicety: keep the defaults if the profile cannot load.
-    if (userId) api<Profile>('/me').then(applyDisplay, () => {});
+    if (userId && !inApp) api<Profile>('/me').then(applyDisplay, () => {});
   }, [userId]);
 
-  if (session === undefined) return <main><p role="status">Loading…</p></main>;
-  if (!session) return <Login />;
+  if (user === undefined) return <main><p role="status">Loading…</p></main>;
+  if (!user) return <Login />;
   return (
     <main>
       <Medications key={userId} />
-      <p className="sign-out">
-        Signed in as {session.user.email}.{' '}
-        <button className="button-secondary" onClick={() => supabase.auth.signOut()}>Sign out</button>
-      </p>
+      {!inApp && (
+        <p className="sign-out">
+          Signed in as {user.email}.{' '}
+          {/* Local scope: do not also sign out this person's phone. */}
+          <button className="button-secondary" onClick={() => supabase.auth.signOut({ scope: 'local' })}>Sign out</button>
+        </p>
+      )}
     </main>
   );
 }

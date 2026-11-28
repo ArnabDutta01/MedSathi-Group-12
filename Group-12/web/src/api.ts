@@ -1,4 +1,4 @@
-import { getToken } from './auth';
+import { getToken, tokenRejected } from './auth';
 
 export type Medication = {
   id: string;
@@ -52,6 +52,7 @@ export async function api<T = void>(path: string, method = 'GET', body?: unknown
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
+  if (res.status === 401) tokenRejected();
   if (!res.ok) throw new Error(data?.error?.message ?? 'Something went wrong. Try again.');
   return data as T;
 }
