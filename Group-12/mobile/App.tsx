@@ -12,6 +12,7 @@ import {
   clearDisplay, defaultDisplay, loadDisplay, pickDisplay, saveDisplay, ThemeContext, useTheme, type Display,
 } from './src/display';
 import { cancelAllReminders } from './src/notifications';
+import { allowAlerts, forgetPushToken, registerForAlerts, type PushState } from './src/push';
 import { Assistant } from './src/screens/Assistant';
 import { CaregiverLock, LockScreen } from './src/screens/CaregiverLock';
 import { Login } from './src/screens/Login';
@@ -78,6 +79,10 @@ export default function App() {
   const [settingsError, setSettingsError] = useState('');
   // Bumped after the assistant saves, so the Medicines page reloads with the new times.
   const [webVersion, setWebVersion] = useState(0);
+  // null for a patient, and while a caregiver's phone is still registering.
+  const [pushState, setPushState] = useState<PushState | null>(null);
+  // The permission question must be over before the caregiver's unlock prompt opens.
+  const [alertsAsked, setAlertsAsked] = useState(false);
   const edits = useRef(0);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const lockedRef = useRef(locked);
@@ -157,6 +162,26 @@ export default function App() {
     }, () => {});
   }, [userId]);
 
+  useEffect(() => {
+    setPushState(null);
+    setAlertsAsked(false);
+    if (!userId || !caregiver) return;
+    let gone = false;
+    let listener: { remove: () => void } | undefined;
+    const register = () => registerForAlerts(false).then((state) => { if (!gone) setPushState(state); });
+    allowAlerts(true).catch(() => false).then(() => {
+      if (gone) return;
+      setAlertsAsked(true);
+      register();
+      // Also after coming back from phone settings, or from being offline.
+      listener = AppState.addEventListener('change', (state) => { if (state === 'active') register(); });
+    });
+    return () => {
+      gone = true;
+      listener?.remove();
+    };
+  }, [userId, caregiver]);
+
   function say(words: string, voiceOn = display.voice_mode) {
     Speech.stop();
     if (voiceOn) Speech.speak(words);
@@ -187,7 +212,11 @@ export default function App() {
   }
 
   // Local scope: signing out the phone must not sign out the caregiver's or web sessions.
-  const signOut = () => { Speech.stop(); supabase.auth.signOut({ scope: 'local' }); };
+  const signOut = async () => {
+    Speech.stop();
+    if (caregiver) await forgetPushToken();
+    await supabase.auth.signOut({ scope: 'local' });
+  };
 
   const dark = display.high_contrast || (display.theme === 'system' ? systemScheme : display.theme) === 'dark';
 
@@ -217,9 +246,11 @@ export default function App() {
                 <View style={{ flex: 1 }} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}>
                   {caregiver ? (
                     <View style={{ flex: 1, display: shownTab === 'dashboard' ? 'flex' : 'none' }}>
-                      <CaregiverLock key={session.user.id} onSignOut={signOut}>
-                        <WebScreen auth={webAuth!} what="the dashboard" />
-                      </CaregiverLock>
+                      {alertsAsked && (
+                        <CaregiverLock key={session.user.id} onSignOut={signOut}>
+                          <WebScreen auth={webAuth!} what="the dashboard" />
+                        </CaregiverLock>
+                      )}
                     </View>
                   ) : (
                     <>
@@ -249,6 +280,8 @@ export default function App() {
                       error={settingsError}
                       email={session.user.email ?? ''}
                       onSignOut={signOut}
+                      caregiver={caregiver}
+                      pushState={pushState}
                     />
                   )}
                   <TabBar

@@ -58,6 +58,7 @@
 
 - `date` defaults to today in the profile timezone. Events are created only for today up to 7 days ahead (never for past dates). Sorted by time. `time` is in the profile timezone.
 - `/today` skips stopped medicines, and pending doses whose time was removed. Taken, missed and skipped doses stay.
+- The first time a dose is marked `taken`, the medicine's `stock_qty` drops by `dose_qty` rounded up (never below 0).
 - `pending` and `missed` doses can be taken or skipped. `/take` is 409 if another `client_id` already resolved the dose, 404 if not the caller's.
 - `sync`: at most 100 events. `applied` includes repeats already stored with that `client_id`; `skipped` means the dose is gone or already resolved, so the client drops both. A `taken_at` in the future is stored as now.
 
@@ -69,6 +70,7 @@
 - `days` is 1–30 (default 7): today and the days before it, in the patient's timezone. `date`/`time` are in that timezone too. `daily` is oldest first; `missed` is newest first.
 - A dose counts as missed if it is stored as `missed`, or is still `pending` 30 minutes after its time (the medicine is active and the time still exists). Reading never changes data.
 - `adherence_pct` = taken ÷ (taken + missed + skipped), rounded; `null` if that is zero. Doses not yet due are left out.
+- A dose whose time was added after it was already due is never counted as missed (needs `schedules.created_at`, see `supabase/migrations`).
 - A dose is only counted once it exists, which happens when the patient's phone reads `/today` (or the tick runs).
 - `low_stock` is active medicines with `stock_qty <= refill_threshold`.
 
@@ -88,4 +90,7 @@
 
 ## §Internal
 - `POST /internal/tick` header `X-Cron-Secret` → `{"missed_marked","alerts_created","pushes_sent"}`.
-- cron-job.org calls it every 5 minutes (also keeps the Render free instance awake).
+- cron-job.org calls it every 5 minutes (also keeps the Render free instance awake). Repeating it is safe.
+- 401 without the right `X-Cron-Secret`, and always while `CRON_SECRET` is unset, `change-me` or shorter than 16 characters.
+- In order: creates today's doses that are not yet 30 min late; marks `pending` doses 30 min late as `missed` (active medicine and existing time only); adds a `missed_dose` alert for each dose missed in the last 24 h; adds a `refill` alert for each active medicine with `stock_qty <= refill_threshold`, at most one per 24 h and one unacknowledged; sends pushes.
+- Pushes (Expo) go to linked caregivers only if the patient's `notify_caregiver_on_missed` is true: one per patient per tick, for alerts under 1 h old. The text names the patient but no medicine, because it shows on a lock screen. A failed push is retried on the next tick; a token Expo reports as `DeviceNotRegistered` is cleared.

@@ -93,6 +93,7 @@ create table schedules (
   with_food boolean not null default false,
   source text not null default 'manual' check (source in ('manual', 'agent')),
   proposal_id uuid references agent_proposals (id) on delete set null,
+  created_at timestamptz not null default now(),
   foreign key (medication_id, patient_id) references medications (id, patient_id) on delete cascade
 );
 create index schedules_patient on schedules (patient_id);

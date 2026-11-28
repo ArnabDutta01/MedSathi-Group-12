@@ -84,6 +84,29 @@ type Outcome = { applied: boolean; found: boolean; status?: string; taken_at?: s
 const isTimestamp = (v: unknown) =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v));
 
+/** Takes a dose out of stock. Never fails the request: the dose itself is already saved. */
+async function useStock(db: SupabaseClient, userId: string, medicationId: string, scheduleId: string | null) {
+  const schedule = scheduleId
+    ? await db.from('schedules').select('dose_qty').eq('id', scheduleId).eq('patient_id', userId).maybeSingle()
+    : null;
+  // Stock is counted in whole units, so half a tablet uses one.
+  const used = Math.ceil(Number(schedule?.data?.dose_qty ?? 1));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const current = await db.from('medications').select('stock_qty').eq('id', medicationId).eq('patient_id', userId).maybeSingle();
+    if (!current.data) break;
+    if (current.data.stock_qty === 0) return;
+    // Only applies if the stock is still what we read (a refill may arrive at the same time).
+    const saved = await db
+      .from('medications')
+      .update({ stock_qty: Math.max(0, current.data.stock_qty - used) })
+      .eq('id', medicationId)
+      .eq('stock_qty', current.data.stock_qty)
+      .select('id');
+    if (saved.data?.length) return;
+  }
+  console.warn(`Stock not updated for medicine ${medicationId}`);
+}
+
 /** Marks one dose. Safe to repeat: the same client_id is reported as applied again. */
 async function resolve(db: SupabaseClient, userId: string, event: Resolution): Promise<Outcome> {
   // A phone clock that runs ahead must not block the upload.
@@ -94,11 +117,16 @@ async function resolve(db: SupabaseClient, userId: string, event: Resolution): P
     .eq('id', event.dose_event_id)
     .eq('patient_id', userId)
     .in('status', ['pending', 'missed'])
-    .select('status,taken_at')
+    .select('status,taken_at,schedule_id,medication_id')
     .maybeSingle();
   // 23505: this client_id is already on another dose.
   if (update.error && update.error.code !== '23505') throw new ApiError(502, 'Could not save the dose');
-  if (update.data) return { applied: true, found: true, ...update.data };
+  if (update.data) {
+    const { schedule_id, medication_id, ...saved } = update.data;
+    // Only the request that changed the dose gets here, so a repeat cannot count it twice.
+    if (event.status === 'taken') await useStock(db, userId, medication_id, schedule_id);
+    return { applied: true, found: true, ...saved };
+  }
 
   const existing = await db
     .from('dose_events')

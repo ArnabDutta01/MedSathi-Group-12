@@ -8,6 +8,7 @@ import { care } from './routes/care.js';
 import { dashboard } from './routes/dashboard.js';
 import { doses } from './routes/doses.js';
 import { drugs } from './routes/drugs.js';
+import { internal } from './routes/internal.js';
 import { me } from './routes/me.js';
 import { medications } from './routes/medications.js';
 import { schedules } from './routes/schedules.js';
@@ -23,6 +24,9 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
+
+// Before requireAuth: the cron job has no user token.
+app.use('/api', internal);
 
 app.use('/api', requireAuth, me, medications, schedules, drugs, doses, agent, care, dashboard);
 
