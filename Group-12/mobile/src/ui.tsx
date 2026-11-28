@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View, type TextProps } from 'react-native';
 import { useTheme } from './display';
 
-type Size = 'body' | 'large' | 'title' | 'display';
+type Size = 'body' | 'large' | 'title' | 'display' | 'time';
 
 export function Words({ size = 'body', bold, style, ...props }: TextProps & { size?: Size; bold?: boolean }) {
   const { colors, text, fonts } = useTheme();
@@ -18,14 +18,14 @@ export const Heading = ({ children, size = 'title' }: { children: ReactNode; siz
   <Words accessibilityRole="header" size={size} bold>{children}</Words>
 );
 
-export function Button({ label, onPress, primary, disabled }: {
-  label: string; onPress: () => void; primary?: boolean; disabled?: boolean;
+export function Button({ label, spokenLabel, onPress, primary, disabled }: {
+  label: string; spokenLabel?: string; onPress: () => void; primary?: boolean; disabled?: boolean;
 }) {
   const { colors, radius, space, touch } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spokenLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}

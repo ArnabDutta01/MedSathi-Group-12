@@ -6,18 +6,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { api } from './src/api';
-import { canLock, supabase, unlock } from './src/auth';
+import { canLock, savedSession, supabase, unlock } from './src/auth';
+import { clearCache } from './src/db';
 import {
   clearDisplay, defaultDisplay, loadDisplay, pickDisplay, saveDisplay, ThemeContext, useTheme, type Display,
 } from './src/display';
+import { cancelAllReminders } from './src/notifications';
 import { Login } from './src/screens/Login';
 import { Settings } from './src/screens/Settings';
+import { Today } from './src/screens/Today';
 import { WebScreen } from './src/screens/WebScreen';
 import { getTheme } from './src/theme';
 import { Button, Heading, Words } from './src/ui';
 
 const RELOCK_AFTER_MS = 60_000;
-const TABS = { medicines: 'Medicines', settings: 'Settings' } as const;
+const TABS = { today: 'Today', medicines: 'Medicines', settings: 'Settings' } as const;
 type Tab = keyof typeof TABS;
 
 function LockScreen({ onUnlock, onSignOut }: { onUnlock: () => void; onSignOut: () => void }) {
@@ -101,7 +104,7 @@ export default function App() {
   const [locked, setLocked] = useState(false);
   // Stays true after the first unlock, so re-locking covers the screens without reloading them.
   const [opened, setOpened] = useState(false);
-  const [tab, setTab] = useState<Tab>('medicines');
+  const [tab, setTab] = useState<Tab>('today');
   const [display, setDisplay] = useState<Display>(defaultDisplay);
   const [settingsError, setSettingsError] = useState('');
   const edits = useRef(0);
@@ -118,24 +121,29 @@ export default function App() {
     let listener: { unsubscribe: () => void } | undefined;
     let gone = false;
     (async () => {
-      const [stored, { data }] = await Promise.all([loadDisplay(), supabase.auth.getSession()]);
+      const [stored, saved] = await Promise.all([loadDisplay(), savedSession()]);
       // Only a saved sign-in needs unlocking. Typing the password just now already proved who it is.
-      const mustLock = !!data.session && (await canLock().catch(() => true));
+      const mustLock = !!saved && (await canLock().catch(() => true));
       if (gone) return;
       setDisplay(stored);
-      setSession(data.session);
+      setSession(saved);
       setLocked(mustLock);
       setOpened(!mustLock);
       setBooted(true);
       listener = supabase.auth.onAuthStateChange((event, next) => {
+        // The first event is empty when an expired token cannot be refreshed offline. A sign-in that
+        // is really over arrives as SIGNED_OUT.
+        if (event === 'INITIAL_SESSION' && !next) return;
         setSession(next);
         if (event === 'SIGNED_OUT') {
           setLocked(false);
           setOpened(true);
-          setTab('medicines');
+          setTab('today');
           setSettingsError('');
           setDisplay(defaultDisplay);
           clearDisplay();
+          clearCache();
+          cancelAllReminders().catch(() => {});
         }
       }).data.subscription;
     })();
@@ -219,6 +227,10 @@ export default function App() {
             <View style={{ flex: 1 }}>
               {opened && (
                 <View style={{ flex: 1 }} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}>
+                  {/* Stays mounted on every tab, so doses keep uploading and reminders stay current. */}
+                  <View style={{ flex: 1, display: tab === 'today' ? 'flex' : 'none' }}>
+                    <Today key={session.user.id} userId={session.user.id} visible={tab === 'today'} voiceOn={display.voice_mode} />
+                  </View>
                   <View style={{ flex: 1, display: tab === 'medicines' ? 'flex' : 'none' }}>
                     <WebScreen
                       key={session.user.id}

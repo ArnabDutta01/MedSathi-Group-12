@@ -52,6 +52,11 @@
 - `POST /doses/:id/take` body `{"taken_at":"…","client_id":"uuid"}` → `{"dose_event_id","status":"taken","taken_at"}` (repeat with same `client_id` is a no-op).
 - `POST /doses/sync` body `{"events":[{"client_id","dose_event_id","status":"taken|skipped","taken_at"}]}` → `{"applied":["client_id"],"skipped":["client_id"]}`.
 
+- `date` defaults to today in the profile timezone. Events are created only for today up to 7 days ahead (never for past dates). Sorted by time. `time` is in the profile timezone.
+- `/today` skips stopped medicines, and pending doses whose time was removed. Taken, missed and skipped doses stay.
+- `pending` and `missed` doses can be taken or skipped. `/take` is 409 if another `client_id` already resolved the dose, 404 if not the caller's.
+- `sync`: at most 100 events. `applied` includes repeats already stored with that `client_id`; `skipped` means the dose is gone or already resolved, so the client drops both. A `taken_at` in the future is stored as now.
+
 ## §Dashboard
 - `GET /patients/:id/dashboard?days=7` (patient or linked caregiver) → `{"adherence_pct":86,"missed":[{"dose_event_id","medication_name","scheduled_for"}],"low_stock":[{"medication_id","name","stock_qty","refill_threshold"}],"alerts":[alert],"daily":[{"date","taken":3,"missed":1}]}`.
 - `GET /alerts?patient_id=` → `[{"id","kind","message","created_at","acknowledged_at"}]`.
