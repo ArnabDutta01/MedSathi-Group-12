@@ -1,8 +1,15 @@
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import { requireAuth } from './auth.js';
 import { ApiError } from './errors.js';
+import { drugs } from './routes/drugs.js';
 import { me } from './routes/me.js';
+import { medications } from './routes/medications.js';
+import { schedules } from './routes/schedules.js';
+
+// Node's default of 250 ms per address is too short for openFDA on slow networks (ETIMEDOUT).
+setDefaultAutoSelectFamilyAttemptTimeout(2000);
 
 const app = express();
 // Any origin is fine: auth is a bearer token, not a cookie.
@@ -13,7 +20,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.use('/api', requireAuth, me);
+app.use('/api', requireAuth, me, medications, schedules, drugs);
 
 app.use(() => {
   throw new ApiError(404, 'Not found');

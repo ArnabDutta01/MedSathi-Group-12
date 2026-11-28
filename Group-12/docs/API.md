@@ -34,6 +34,10 @@
 | `POST /medications/:id/refill` | `{"qty":30}` | medication (stock increased) |
 | `GET /drugs/search?q=metf` | – | `[{"name","generic_name","set_id"}]` (openFDA proxy) |
 
+- List is sorted by name; omit `active` for both active and stopped. `GET /schedules` is own only, sorted by time; omit `medication_id` for all.
+- `PATCH` also accepts `active` (`true` restarts a stopped medicine). `refill.qty` is a whole number ≥ 1; 409 if stock changed meanwhile.
+- Drug search: at least 2 characters (else `[]`), at most 8 de-duplicated results; 502 if openFDA is unavailable.
+
 ## §Schedules
 - Schedule: `{id,medication_id,time_of_day,days_of_week,dose_qty,with_food,source}`.
 

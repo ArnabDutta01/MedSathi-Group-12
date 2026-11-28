@@ -34,7 +34,7 @@ Case study: `docs/case-study.md`. Plan: `docs/PLAN.md`. API contract: `docs/API.
 - Keep it simple: no new libraries/abstractions unless the slice needs them. No unrelated refactors.
 
 ## Commands
-(fill in as each app is scaffolded)
+(web needs `web/.env`: the web block of `Group-12/.env.example`)
 - backend: `cd Group-12/backend && npm run dev`
 - web: `cd Group-12/web && npm run dev`
 - mobile: `cd Group-12/mobile && npx expo start --dev-client`
