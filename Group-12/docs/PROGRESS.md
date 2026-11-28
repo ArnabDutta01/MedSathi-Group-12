@@ -8,7 +8,8 @@
 - Slice 4 code done, phone check pending: `/today`, take, sync; native Today, SQLite cache + outbox, reminders, offline start. 16 API checks (local API) + offline sync test (mocked phone modules) pass.
 
 ## Next
-- Finish Slice 4 (pushed, `/today` live on Render): new EAS dev build (exact-alarm permission), phone checks: reminder on the minute, airplane-mode take, TalkBack. Then Slice 5.
+- Slice 4 left: phone checks for airplane-mode take, TalkBack, offline start (reminder confirmed on phone 28-Nov).
+- Suggested order (confirm with user): 7, 8, 6, then 5 if time (cuttable, push needs FCM), then 10. Slice 7 needs ANTHROPIC_API_KEY on Render.
 
 ## Known issues / decisions
 - Live API https://medsathi-group-12.onrender.com sleeps after 15 idle min.
