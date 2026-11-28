@@ -22,6 +22,10 @@
 | `POST /care/accept` (caregiver) | `{"code":"K7PQ2M"}` | `{"patient_id":"uuid"}` |
 | `GET /care/patients` (caregiver) | – | `[{"id","full_name","adherence_7d":86}]` |
 
+- A code is 6 characters, works once and expires after 24 hours. Asking again returns the unused one. Creating it is the patient's consent to let that person see their medicines and doses.
+- `accept` ignores case and spaces; 404 if the code is wrong, used or expired. Repeating it is fine. 403 for the wrong role on all three.
+- `adherence_7d` is `null` when no dose was due.
+
 ## §Medications
 - Medication: `{id,name,generic_name,strength,form,instructions,fda_set_id,stock_qty,refill_threshold,active}`.
 
@@ -58,9 +62,15 @@
 - `sync`: at most 100 events. `applied` includes repeats already stored with that `client_id`; `skipped` means the dose is gone or already resolved, so the client drops both. A `taken_at` in the future is stored as now.
 
 ## §Dashboard
-- `GET /patients/:id/dashboard?days=7` (patient or linked caregiver) → `{"adherence_pct":86,"missed":[{"dose_event_id","medication_name","scheduled_for"}],"low_stock":[{"medication_id","name","stock_qty","refill_threshold"}],"alerts":[alert],"daily":[{"date","taken":3,"missed":1}]}`.
-- `GET /alerts?patient_id=` → `[{"id","kind","message","created_at","acknowledged_at"}]`.
-- `POST /alerts/:id/ack` (caregiver) → alert.
+- `GET /patients/:id/dashboard?days=7` (patient or linked caregiver, else 403) → `{"adherence_pct":86,"missed":[{"dose_event_id","medication_name","scheduled_for","date":"2026-11-28","time":"08:00"}],"low_stock":[{"medication_id","name","stock_qty","refill_threshold"}],"alerts":[alert],"daily":[{"date","taken":3,"missed":1,"skipped":0}]}`.
+- `GET /alerts?patient_id=` → `[{"id","kind","message","created_at","acknowledged_at"}]` (`patient_id` defaults to the caller; newest first, at most 50).
+- `POST /alerts/:id/ack` (caregiver) → alert. Repeating it keeps the first time. 403 for the patient, 404 if not visible.
+
+- `days` is 1–30 (default 7): today and the days before it, in the patient's timezone. `date`/`time` are in that timezone too. `daily` is oldest first; `missed` is newest first.
+- A dose counts as missed if it is stored as `missed`, or is still `pending` 30 minutes after its time (the medicine is active and the time still exists). Reading never changes data.
+- `adherence_pct` = taken ÷ (taken + missed + skipped), rounded; `null` if that is zero. Doses not yet due are left out.
+- A dose is only counted once it exists, which happens when the patient's phone reads `/today` (or the tick runs).
+- `low_stock` is active medicines with `stock_qty <= refill_threshold`.
 
 ## §Agent
 - Proposal shape: see `AGENT.md` §Proposal shape.

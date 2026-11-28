@@ -10,7 +10,8 @@
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "verify": "node --env-file-if-exists=.env scripts/verify-supabase.mjs",
-    "verify:agent": "tsx --env-file-if-exists=.env scripts/verify-agent.mjs"
+    "verify:agent": "tsx --env-file-if-exists=.env scripts/verify-agent.mjs",
+    "verify:care": "node --env-file-if-exists=.env scripts/verify-care.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

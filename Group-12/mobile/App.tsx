@@ -6,71 +6,37 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { api } from './src/api';
-import { canLock, savedSession, supabase, unlock } from './src/auth';
+import { canLock, savedSession, supabase } from './src/auth';
 import { clearCache } from './src/db';
 import {
   clearDisplay, defaultDisplay, loadDisplay, pickDisplay, saveDisplay, ThemeContext, useTheme, type Display,
 } from './src/display';
 import { cancelAllReminders } from './src/notifications';
 import { Assistant } from './src/screens/Assistant';
+import { CaregiverLock, LockScreen } from './src/screens/CaregiverLock';
 import { Login } from './src/screens/Login';
 import { Settings } from './src/screens/Settings';
 import { Today } from './src/screens/Today';
 import { WebScreen } from './src/screens/WebScreen';
 import { getTheme } from './src/theme';
-import { Button, Heading, Words } from './src/ui';
+import { Words } from './src/ui';
 
 const RELOCK_AFTER_MS = 60_000;
-const TABS = { today: 'Today', medicines: 'Medicines', assistant: 'Assistant', settings: 'Settings' } as const;
+const TABS = {
+  today: 'Today', medicines: 'Medicines', assistant: 'Assistant', dashboard: 'Dashboard', settings: 'Settings',
+} as const;
 type Tab = keyof typeof TABS;
+const PATIENT_TABS: Tab[] = ['today', 'medicines', 'assistant', 'settings'];
+const CAREGIVER_TABS: Tab[] = ['dashboard', 'settings'];
 
-function LockScreen({ onUnlock, onSignOut }: { onUnlock: () => void; onSignOut: () => void }) {
-  const { colors, space } = useTheme();
-  const [failed, setFailed] = useState(false);
-  const asking = useRef(false);
+// Only decides which screens to show, and works offline. The server checks the real role on every request.
+const isCaregiver = (session: Session | null) => session?.user.user_metadata.role === 'caregiver';
 
-  const ask = useCallback(async () => {
-    if (asking.current) return;
-    asking.current = true;
-    setFailed(false);
-    const ok = await unlock().catch(() => false);
-    asking.current = false;
-    if (ok) onUnlock();
-    else setFailed(true);
-  }, [onUnlock]);
-
-  // Android can only show the prompt while the app is in front.
-  useEffect(() => {
-    if (AppState.currentState === 'active') ask();
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') ask();
-      listener.remove();
-    });
-    return () => listener.remove();
-    // Ask once when the lock screen appears; after that the button asks again.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <View
-      accessibilityViewIsModal
-      style={[StyleSheet.absoluteFill, { justifyContent: 'center', padding: space[4], gap: space[4], backgroundColor: colors.bg }]}
-    >
-      <Heading>MedSathi is locked</Heading>
-      <Words accessibilityLiveRegion="polite">
-        {failed ? 'Not unlocked. Try again.' : 'Use your fingerprint or your phone’s screen lock.'}
-      </Words>
-      <Button primary label="Unlock" onPress={ask} />
-      <Button label="Sign out" onPress={onSignOut} />
-    </View>
-  );
-}
-
-function TabBar({ tab, onSelect }: { tab: Tab; onSelect: (next: Tab) => void }) {
+function TabBar({ tabs, tab, onSelect }: { tabs: Tab[]; tab: Tab; onSelect: (next: Tab) => void }) {
   const { colors, touch, space } = useTheme();
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: colors.line }}>
-      {(Object.keys(TABS) as Tab[]).map((key) => {
+      {tabs.map((key) => {
         const current = key === tab;
         return (
           <Pressable
@@ -118,6 +84,9 @@ export default function App() {
   lockedRef.current = locked;
   const signedIn = useRef(false);
   signedIn.current = session !== null;
+  const caregiver = isCaregiver(session);
+  const caregiverRef = useRef(caregiver);
+  caregiverRef.current = caregiver;
   const userId = session?.user.id;
   const systemScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const theme = getTheme(display.theme, display.high_contrast, display.text_scale, systemScheme);
@@ -128,7 +97,8 @@ export default function App() {
     (async () => {
       const [stored, saved] = await Promise.all([loadDisplay(), savedSession()]);
       // Only a saved sign-in needs unlocking. Typing the password just now already proved who it is.
-      const mustLock = !!saved && (await canLock().catch(() => true));
+      // A caregiver has their own, stricter lock around the dashboard (CaregiverLock).
+      const mustLock = !!saved && !isCaregiver(saved) && (await canLock().catch(() => true));
       if (gone) return;
       setDisplay(stored);
       setSession(saved);
@@ -167,7 +137,9 @@ export default function App() {
       } else if (state === 'active' && leftAt !== null) {
         const away = Date.now() - leftAt;
         leftAt = null;
-        if (away > RELOCK_AFTER_MS && signedIn.current && (await canLock().catch(() => true))) setLocked(true);
+        if (away > RELOCK_AFTER_MS && signedIn.current && !caregiverRef.current && (await canLock().catch(() => true))) {
+          setLocked(true);
+        }
       }
     });
     return () => listener.remove();
@@ -221,6 +193,17 @@ export default function App() {
 
   if (!booted || (!fontsLoaded && !fontError)) return null;
 
+  const shownTab: Tab = !caregiver ? tab : tab === 'settings' ? 'settings' : 'dashboard';
+  const webAuth = session && {
+    token: session.access_token,
+    user: { id: session.user.id, email: session.user.email ?? '' },
+    display: {
+      theme: display.theme === 'system' ? systemScheme : display.theme,
+      high_contrast: display.high_contrast,
+      text_scale: display.text_scale,
+    },
+  };
+
   return (
     <SafeAreaProvider>
       <ThemeContext.Provider value={theme}>
@@ -232,35 +215,34 @@ export default function App() {
             <View style={{ flex: 1 }}>
               {opened && (
                 <View style={{ flex: 1 }} importantForAccessibility={locked ? 'no-hide-descendants' : 'auto'}>
-                  {/* Stays mounted on every tab, so doses keep uploading and reminders stay current. */}
-                  <View style={{ flex: 1, display: tab === 'today' ? 'flex' : 'none' }}>
-                    <Today key={session.user.id} userId={session.user.id} visible={tab === 'today'} voiceOn={display.voice_mode} />
-                  </View>
-                  <View style={{ flex: 1, display: tab === 'medicines' ? 'flex' : 'none' }}>
-                    <WebScreen
-                      key={`${session.user.id} ${webVersion}`}
-                      auth={{
-                        token: session.access_token,
-                        user: { id: session.user.id, email: session.user.email ?? '' },
-                        display: {
-                          theme: display.theme === 'system' ? systemScheme : display.theme,
-                          high_contrast: display.high_contrast,
-                          text_scale: display.text_scale,
-                        },
-                      }}
-                    />
-                  </View>
-                  {/* Stays mounted, so a plan in progress survives a change of tab. */}
-                  <View style={{ flex: 1, display: tab === 'assistant' ? 'flex' : 'none' }}>
-                    <Assistant
-                      key={session.user.id}
-                      active={tab === 'assistant' && !locked}
-                      voiceOn={display.voice_mode}
-                      onSaved={() => setWebVersion((v) => v + 1)}
-                      onOpenSource={(url) => { Linking.openURL(url).catch(() => {}); }}
-                    />
-                  </View>
-                  {tab === 'settings' && (
+                  {caregiver ? (
+                    <View style={{ flex: 1, display: shownTab === 'dashboard' ? 'flex' : 'none' }}>
+                      <CaregiverLock key={session.user.id} onSignOut={signOut}>
+                        <WebScreen auth={webAuth!} what="the dashboard" />
+                      </CaregiverLock>
+                    </View>
+                  ) : (
+                    <>
+                      {/* Stays mounted on every tab, so doses keep uploading and reminders stay current. */}
+                      <View style={{ flex: 1, display: tab === 'today' ? 'flex' : 'none' }}>
+                        <Today key={session.user.id} userId={session.user.id} visible={tab === 'today'} voiceOn={display.voice_mode} />
+                      </View>
+                      <View style={{ flex: 1, display: tab === 'medicines' ? 'flex' : 'none' }}>
+                        <WebScreen key={`${session.user.id} ${webVersion}`} auth={webAuth!} what="your medicines" />
+                      </View>
+                      {/* Stays mounted, so a plan in progress survives a change of tab. */}
+                      <View style={{ flex: 1, display: tab === 'assistant' ? 'flex' : 'none' }}>
+                        <Assistant
+                          key={session.user.id}
+                          active={tab === 'assistant' && !locked}
+                          voiceOn={display.voice_mode}
+                          onSaved={() => setWebVersion((v) => v + 1)}
+                          onOpenSource={(url) => { Linking.openURL(url).catch(() => {}); }}
+                        />
+                      </View>
+                    </>
+                  )}
+                  {shownTab === 'settings' && (
                     <Settings
                       display={display}
                       onChange={changeDisplay}
@@ -269,11 +251,15 @@ export default function App() {
                       onSignOut={signOut}
                     />
                   )}
-                  <TabBar tab={tab} onSelect={(next) => { setTab(next); say(TABS[next]); }} />
+                  <TabBar
+                    tabs={caregiver ? CAREGIVER_TABS : PATIENT_TABS}
+                    tab={shownTab}
+                    onSelect={(next) => { setTab(next); say(TABS[next]); }}
+                  />
                 </View>
               )}
               {locked && (
-                <LockScreen onUnlock={() => { setLocked(false); setOpened(true); }} onSignOut={signOut} />
+                <LockScreen title="MedSathi is locked" onUnlock={() => { setLocked(false); setOpened(true); }} onSignOut={signOut} />
               )}
             </View>
           )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type Medication, type Schedule } from '../api';
 import { MedForm } from './MedForm';
 
@@ -7,7 +7,7 @@ type Filter = keyof typeof FILTERS;
 
 export const isLow = (m: Medication) => m.stock_qty <= m.refill_threshold;
 
-export function Medications() {
+export function Medications({ footer }: { footer?: ReactNode }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('current');
   const [list, setList] = useState<Medication[] | null>(null);
@@ -129,6 +129,7 @@ export function Medications() {
           </ul>
         </>
       )}
+      {footer}
     </>
   );
 }

@@ -23,7 +23,8 @@ export type WebAuth = {
   display: { theme: 'light' | 'dark'; high_contrast: boolean; text_scale: number };
 };
 
-export function WebScreen({ auth }: { auth: WebAuth }) {
+/** `what` names the page in the loading and error messages, e.g. "your medicines". */
+export function WebScreen({ auth, what }: { auth: WebAuth; what: string }) {
   const { colors, space } = useTheme();
   const web = useRef<WebView<object>>(null);
   const ready = useRef(false);
@@ -59,7 +60,7 @@ export function WebScreen({ auth }: { auth: WebAuth }) {
     return (
       <View style={{ flex: 1, padding: space[4], gap: space[4] }}>
         <Words bold accessibilityRole="alert">
-          Cannot open your medicines. Check your internet connection and try again.
+          Cannot open {what}. Check your internet connection and try again.
         </Words>
         <Button primary label="Try again" onPress={() => { setFailed(false); setAttempt((n) => n + 1); }} />
       </View>
@@ -83,7 +84,7 @@ export function WebScreen({ auth }: { auth: WebAuth }) {
       startInLoadingState
       renderLoading={() => (
         <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', backgroundColor: colors.bg }]}>
-          <ActivityIndicator accessibilityLabel="Loading your medicines" size="large" color={colors.accent} />
+          <ActivityIndicator accessibilityLabel={`Loading ${what}`} size="large" color={colors.accent} />
         </View>
       )}
     />
