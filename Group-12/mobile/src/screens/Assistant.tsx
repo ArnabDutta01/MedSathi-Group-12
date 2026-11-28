@@ -182,8 +182,8 @@ export function Assistant({ active, voiceOn, onSaved, onOpenSource }: {
 
   useEffect(() => {
     if (!active) {
+      // Speech is stopped by App (tab change and lock). Stopping it here would cut off the next screen.
       dictation.stop();
-      stopSpeaking();
     } else if (unread.current) {
       // The plan arrived while this screen was hidden or locked.
       if (aloud()) speak(readout(unread.current));

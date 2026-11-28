@@ -12,6 +12,7 @@
 - Slice 6 code done, not deployed, phone check pending: invite/accept, dashboard, alert ack, web Caregiver pages, app caregiver tabs + CaregiverLock. `npm run verify:care` (26 checks, local API + real Supabase) and 20 headless UI checks pass; app type-checks and bundles.
 
 - Slice 5 code done, not deployed, push never reached a phone: tick, alerts, Expo push, stock use on take, consent toggle, token register/clear. `npm run verify:tick` passes (real Supabase, faked Expo; one case skipped until the migration is run).
+- Slice 9 code done, phone check pending: Today voice commands (next, read, "I took my X" then "yes"), summary read on opening Today with spoken feedback on. `npm run check:commands` (mobile) and a headless web audit (48 px, names, no sideways scroll, 3 themes, 2x text) pass.
 
 ## Next
 - User: run `supabase/migrations/001_schedule_created_at.sql`; set CRON_SECRET on Render; cron-job.org job; Firebase (FCM) + new EAS build. Steps in docs/PHONE-TESTS.md.

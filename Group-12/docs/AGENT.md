@@ -50,3 +50,4 @@
 - TTS reads the summary, then each step with its "why" and any warning.
 - "approve" → approve all executable steps; "cancel" → reject. Anything else → repeat the choices.
 - Before calling the endpoint, the app reads back what it is about to do.
+- Today (on the phone, no AI): "what's next", "read my medicines", "I took my <name>" / "mark <name> as taken" / "I took it". Whole phrases only. A dose is never marked at once: the app reads back the medicine and time and waits for "yes" (there is no undo). It never guesses between two medicines.

@@ -182,6 +182,11 @@ export default function App() {
     };
   }, [userId, caregiver]);
 
+  // Nothing is read aloud over a locked screen.
+  useEffect(() => {
+    if (locked) Speech.stop();
+  }, [locked]);
+
   function say(words: string, voiceOn = display.voice_mode) {
     Speech.stop();
     if (voiceOn) Speech.speak(words);
@@ -256,7 +261,13 @@ export default function App() {
                     <>
                       {/* Stays mounted on every tab, so doses keep uploading and reminders stay current. */}
                       <View style={{ flex: 1, display: tab === 'today' ? 'flex' : 'none' }}>
-                        <Today key={session.user.id} userId={session.user.id} visible={tab === 'today'} voiceOn={display.voice_mode} />
+                        <Today
+                          key={session.user.id}
+                          userId={session.user.id}
+                          visible={tab === 'today'}
+                          active={tab === 'today' && !locked}
+                          voiceOn={display.voice_mode}
+                        />
                       </View>
                       <View style={{ flex: 1, display: tab === 'medicines' ? 'flex' : 'none' }}>
                         <WebScreen key={`${session.user.id} ${webVersion}`} auth={webAuth!} what="your medicines" />

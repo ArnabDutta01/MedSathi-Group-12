@@ -1,6 +1,7 @@
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Linking, RefreshControl, ScrollView, View } from 'react-native';
+import { findDose, parseTodayCommand, takeable, tidy } from '../commands';
 import { clockTime, dateString } from '../dates';
 import { loadDay, pendingEvents, queueTaken, type Dose } from '../db';
 import { useTheme } from '../display';
@@ -8,6 +9,7 @@ import { cancelReminder, prepareReminders } from '../notifications';
 import { sync } from '../sync';
 import { tabularNums } from '../theme';
 import { Button, Heading, Words } from '../ui';
+import { speak, stopSpeaking, useDictation } from '../voice';
 
 const CHECK_EVERY_MS = 15_000;
 const REFRESH_AFTER_MS = 60_000;
@@ -35,7 +37,35 @@ function statusOf(dose: Dose, now: number) {
 const spokenDose = (dose: Dose, now: number) =>
   `${clockTime(dose.time)}, ${medicineName(dose)}. ${amount(dose)}. ${statusOf(dose, now).words}.`;
 
-export function Today({ userId, visible, voiceOn }: { userId: string; visible: boolean; voiceOn: boolean }) {
+const COMMAND_HELP = 'You can say: what is next. Read my medicines. Or, I took my, and the medicine name.';
+
+const inOrder = (doses: Dose[]) => [...doses].sort((a, b) => Date.parse(a.scheduled_for) - Date.parse(b.scheduled_for));
+
+/** The oldest dose that is due and not recorded, otherwise the next one coming. */
+const nextDose = (doses: Dose[], now: number) => {
+  const open = inOrder(doses).filter((d) => d.status === 'pending');
+  return open.find((d) => isDue(d, now)) ?? open[0];
+};
+
+function nextLines(doses: Dose[], now: number): string[] {
+  const next = nextDose(doses, now);
+  if (!next) return [doses.length ? 'No more doses waiting today.' : 'No doses today.'];
+  return [`${isDue(next, now) ? 'Due' : 'Next'}: ${spokenDose(next, now)}`];
+}
+
+function summary(doses: Dose[], now: number): string[] {
+  const waiting = doses.filter((d) => d.status === 'pending').length;
+  const missed = doses.filter((d) => d.status === 'missed').length;
+  const counts = [
+    waiting && `${waiting} ${waiting === 1 ? 'dose' : 'doses'} waiting`,
+    missed && `${missed} missed`,
+  ].filter(Boolean).join(', ');
+  return [...(counts ? [`${counts}.`] : []), ...nextLines(doses, now)];
+}
+
+export function Today({ userId, visible, active, voiceOn }: {
+  userId: string; visible: boolean; active: boolean; voiceOn: boolean;
+}) {
   const { colors, radius, space } = useTheme();
   const [doses, setDoses] = useState<Dose[] | null>(() => loadDay(userId, dateString()));
   const [now, setNow] = useState(Date.now);
@@ -103,22 +133,101 @@ export function Today({ userId, visible, voiceOn }: { userId: string; visible: b
     Speech.speak(words);
   }
 
+  // What was last said back, shown on screen too, and the dose waiting for "yes".
+  const [reply, setReply] = useState('');
+  const [asked, setAsked] = useState<string | null>(null);
+
+  // Whoever speaks to the app is answered aloud, whatever the setting.
+  function answer(...lines: string[]) {
+    setReply(lines.join(' '));
+    speak(lines);
+  }
+
+  // Read when the screen is asked for, not on every refresh. Never while hidden or locked.
+  const unread = useRef(false);
+  useEffect(() => {
+    unread.current = active;
+  }, [active]);
+  useEffect(() => {
+    if (!active || !voiceOn || !unread.current || doses === null) return;
+    unread.current = false;
+    // Queued, so the tab name that was just spoken is not cut off.
+    for (const line of summary(doses, Date.now())) Speech.speak(line);
+  }, [active, voiceOn, doses]);
+
   // Saved on the phone first, so it works without internet.
-  function take(dose: Dose) {
+  function take(dose: Dose, spoken = false) {
     queueTaken(userId, dose.dose_event_id);
     show();
+    setAsked(null);
     const words = `${medicineName(dose)} marked as taken.`;
-    if (voiceOn) say(words);
-    else AccessibilityInfo.announceForAccessibility(words);
+    if (spoken) answer(words);
+    else {
+      setReply('');
+      if (voiceOn) say(words);
+      else AccessibilityInfo.announceForAccessibility(words);
+    }
     cancelReminder(dose.dose_event_id).catch(() => {});
     refresh();
   }
 
   const takeLabel = (dose: Dose) => `Mark ${medicineName(dose)} at ${clockTime(dose.time)} as taken`;
 
-  // The slip shows the oldest dose that is due, otherwise the next one coming.
-  const open = doses?.filter((d) => d.status === 'pending') ?? [];
-  const next = open.find((d) => isDue(d, now)) ?? open[0];
+  function command(heard: string) {
+    // Read again: a dose may have been recorded since the screen was drawn.
+    const today = loadDay(userId, dateString()) ?? [];
+    const at = Date.now();
+    const wanted = parseTodayCommand(heard);
+    const waitingFor = asked;
+    // Any other phrase drops the question, so a later "yes" cannot record it.
+    setAsked(null);
+    if (wanted?.kind === 'yes' || wanted?.kind === 'no') {
+      if (!waitingFor) return answer(`There is nothing to confirm. ${COMMAND_HELP}`);
+      if (wanted.kind === 'no') return answer('Not marked.');
+      const dose = takeable(today, at).find((d) => d.dose_event_id === waitingFor);
+      return dose ? take(dose, true) : answer('That dose is already recorded. Nothing was changed.');
+    }
+    if (wanted?.kind === 'next') return answer(...nextLines(today, at));
+    if (wanted?.kind === 'list') {
+      return today.length ? answer(...inOrder(today).map((d) => spokenDose(d, at))) : answer('No doses today.');
+    }
+    if (wanted?.kind === 'took') {
+      const match = findDose(today, wanted.medicine, at);
+      if ('dose' in match) {
+        setAsked(match.dose.dose_event_id);
+        return answer(
+          `Mark ${medicineName(match.dose)}, set for ${clockTime(match.dose.time)}, as taken?`,
+          'Press speak and say yes or no.',
+        );
+      }
+      if (match.problem === 'which') {
+        const names = [...new Set(takeable(today, at).map(medicineName))].join(', or ');
+        return answer(`Which medicine? ${names}. Say, I took my, and the full name.`);
+      }
+      return answer(
+        wanted.medicine === null
+          ? 'No dose is waiting to be marked now. Nothing was changed.'
+          : `I found no dose of ${tidy(wanted.medicine)} waiting now. Nothing was changed.`,
+      );
+    }
+    answer(`I heard: ${heard}. Nothing was changed. ${COMMAND_HELP}`);
+  }
+
+  const dictation = useDictation(command, (problem) => answer(problem));
+
+  // Speech is stopped by App (tab change and lock). Stopping it here would cut off the next screen.
+  useEffect(() => {
+    if (active) return;
+    dictation.stop();
+    setAsked(null);
+    setReply('');
+    // Only a change of visibility matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  const askedDose = asked ? doses?.find((d) => d.dose_event_id === asked && canTake(d)) : undefined;
+
+  const next = nextDose(doses ?? [], now);
   const others = doses?.filter((d) => d !== next) ?? [];
   const nums = { fontVariant: [...tabularNums] };
 
@@ -137,6 +246,26 @@ export function Today({ userId, visible, voiceOn }: { userId: string; visible: b
         <Words style={{ color: colors.textMuted }}>
           {new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
         </Words>
+      </View>
+
+      <View style={{ paddingHorizontal: space[5], gap: space[3] }}>
+        <Button
+          label={dictation.listening ? 'Stop listening' : askedDose ? 'Say yes or no' : 'Speak a command'}
+          onPress={() => {
+            if (dictation.listening) return dictation.stop();
+            setReply('');
+            dictation.start();
+          }}
+        />
+        {dictation.listening && <Words bold>Listening… {dictation.partial}</Words>}
+        {reply !== '' && !dictation.listening && <Words bold>{reply}</Words>}
+        {/* The same answer by touch, for when speech is not understood. */}
+        {askedDose && (
+          <>
+            <Button primary label="Yes, mark as taken" spokenLabel={`Yes. ${takeLabel(askedDose)}`} onPress={() => take(askedDose)} />
+            <Button label="No, do not mark it" onPress={() => { setAsked(null); setReply('Not marked.'); stopSpeaking(); }} />
+          </>
+        )}
       </View>
 
       {(error !== '' || waiting > 0 || remindersOff) && (
@@ -172,7 +301,7 @@ export function Today({ userId, visible, voiceOn }: { userId: string; visible: b
               <Words size="title" bold>{medicineName(next)}</Words>
               <Words size="large" style={nums}>{amount(next)}</Words>
             </View>
-            <Button primary label="Mark as taken" spokenLabel={takeLabel(next)} onPress={() => take(next)} />
+            <Button primary={!askedDose} label="Mark as taken" spokenLabel={takeLabel(next)} onPress={() => take(next)} />
             <Button label="Read this aloud" onPress={() => say(spokenDose(next, now))} />
           </View>
         </View>
