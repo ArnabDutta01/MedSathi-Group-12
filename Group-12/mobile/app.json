@@ -7,14 +7,21 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "package": "com.medsathi.app",
       "adaptiveIcon": {
         "backgroundColor": "#F7F6F2",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-dev-client",
@@ -30,6 +37,12 @@
           "speechRecognitionPermission": "MedSathi turns your speech into text."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e7aaeacc-78c0-469a-b897-91aa6907b315"
+      }
+    },
+    "owner": "arnabdutta01"
   }
 }
