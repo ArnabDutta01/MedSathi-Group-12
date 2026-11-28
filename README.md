@@ -17,4 +17,6 @@ Everything lives in [`Group-12/`](Group-12/).
 Copy `Group-12/.env.example` values into `backend/.env`, `web/.env` and `mobile/.env`, then see each folder's README.
 
 ## Team
-_TODO: team name and members_
+**Group-12**
+
+_TODO: members_
