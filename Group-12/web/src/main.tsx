@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, type Profile } from './api';
 import { inApp, listenToApp, supabase, type DisplaySettings, type User } from './auth';
+import { Assistant } from './pages/Assistant';
 import { Medications } from './pages/Medications';
 import './styles/tokens.css';
 import './styles/app.css';
@@ -53,6 +54,7 @@ function App() {
   // undefined while loading, null when signed out.
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const userId = user?.id;
+  const [page, setPage] = useState<'medicines' | 'assistant'>('medicines');
 
   useEffect(() => {
     if (inApp) {
@@ -77,7 +79,19 @@ function App() {
   if (!user) return <Login />;
   return (
     <main>
-      <Medications key={userId} />
+      {/* The app has its own tabs and a native Assistant, so this choice is for browsers only. */}
+      {!inApp && (
+        <nav className="choices" aria-label="Pages">
+          {(['medicines', 'assistant'] as const).map((key) => (
+            <button key={key} className="choice" aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)}>
+              {key === 'medicines' ? 'Medicines' : 'Assistant'}
+            </button>
+          ))}
+        </nav>
+      )}
+      {page === 'medicines' && <Medications key={userId} />}
+      {/* Stays mounted, so a plan in progress survives a change of page. */}
+      {!inApp && <div hidden={page !== 'assistant'}><Assistant key={userId} /></div>}
       {!inApp && (
         <p className="sign-out">
           Signed in as {user.email}.{' '}

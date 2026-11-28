@@ -1,11 +1,11 @@
 import { supabase } from './auth';
 
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', body?: unknown, timeoutMs = 60_000): Promise<T> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   let res: Response;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     res = await fetch(`${process.env.EXPO_PUBLIC_API_URL}${path}`, {
       method,

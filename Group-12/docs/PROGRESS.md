@@ -8,11 +8,13 @@
 - Slice 4 code done, phone check pending: `/today`, take, sync; native Today, SQLite cache + outbox, reminders, offline start. 16 API checks (local API) + offline sync test (mocked phone modules) pass.
 
 - Slice 7 DONE and live (28-Nov, `verify:agent` passes against Render, model claude-sonnet-5-5): agent tools, loop, proposal store. `npm run verify:agent` (real Claude, openFDA, Supabase) passes; plan took 10–18 s.
+- Slice 8 code done, phone check pending: web Assistant (browser only; 13 headless checks pass with real Claude, reject + approve) and native Assistant tab with voice (type-checks, Metro bundles; mic and speech NOT yet run on a phone).
 
 ## Next
+- Slice 8 phone check: spoken goal → read aloud; "approve" → times on Today and Medicines; "cancel" saves nothing; also with TalkBack and 2x text (four tabs wrap).
 - Slice 4 DONE: reminder, airplane-mode take and TalkBack confirmed on phone 28-Nov. Offline start with expired token not yet checked.
 - Order: 8, 6, then 5 if time (cuttable, push needs FCM), then 10. CRON_SECRET: not on Render yet, local is the placeholder; set a random one in Slice 5.
-- Slice 8: show a wait state for `/agent/plan`. Slice 10: seed medicines need frequency in `instructions`, else the agent asks.
+- Slice 10: seed medicines need frequency in `instructions`, else the agent asks.
 
 ## Known issues / decisions
 - Live API https://medsathi-group-12.onrender.com sleeps after 15 idle min.
@@ -20,5 +22,6 @@
 - Web not deployed. Dev: `VITE_API_URL=<live>/api npm run dev -- --host`; mobile/.env WEB_URL = laptop LAN IP. Preview APK needs hosted https web + EAS env vars (`eas env:create`).
 - All native modules for later slices are already in the build. Slice 5 push needs Firebase (FCM). Everyone signs in once more after Slice 4 (new session key).
 - Slice 5 tick must create the day's events itself, and skip inactive medicines and `schedule_id` null (both can leave pending rows). Editing a time = new schedule row. openFDA US names only (unknown names show "could not be checked"). Conflict table covers only a few label-sourced pairs (`agent/conflicts.ts`). Assistant/Dashboard mockups pre-redesign: follow DESIGN.md.
+- Voice is tap-to-talk (en-IN); only exact phrases like "approve"/"cancel" count. After approval the app reloads the Medicines page (drops a half-filled form).
 - No undo for a take. Offline sign-out with an expired token may not work. Reminders cover today + tomorrow.
 - Demo assumed morning of 29-Nov; code freeze 07:00. All under `Group-12/`.
