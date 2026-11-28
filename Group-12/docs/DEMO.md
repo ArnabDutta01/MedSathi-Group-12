@@ -20,7 +20,7 @@ Seeded: Asha (patient, patient@medsathi.example) and Ravi (caregiver, caregiver@
 | 4 | Web layer | Medicines tab: search, open Amlodipine | Forms and search are web, inside the app |
 | 5 | AI + voice | Assistant: speak "I have blood pressure and diabetes medicines. Make a simple schedule and tell me any precautions." | It reads the plan: each step with why, and a sourced warning |
 | 6 | Trust | Say "approve" | Nothing was saved until now; it never sets a dose |
-| 7 | Today + voice | Today tab (summary is read). Say "what's next", then "I took my metformin", then "yes" | Two steps because a dose record cannot be undone |
+| 7 | Today + voice | Today tab (summary is read). Say "what's next", then "I took my amlodipine", then "yes" | Two steps because a dose record cannot be undone |
 | 8 | Offline | Airplane mode, mark another due dose, turn it off | Saved on the phone, uploads once |
 | 9 | Reminder | Show the notification (add a time 2 minutes ahead before step 8) | Works without internet |
 | 10 | Missed dose + push | `npm run seed -- --miss`, then run the tick (below) | Caregiver's phone gets the alert; no medicine name on the lock screen |
@@ -32,7 +32,6 @@ Run the tick at once instead of waiting up to 5 minutes (from `backend/`; `.env`
 
 ## Watch out
 - Step 5 only plans times if Amlodipine and Metformin have none: reseed after a rehearsal.
-- Do not say "amlodipine" to Today: the phone does not recognise it. Mark it with the button (step 8 is a good place).
 - Step 7 needs a dose that is due or within an hour. The assistant's morning times are 08:00, so in a morning slot they are. Later in the day they show as overdue, which also works.
 - The assistant's wording differs from run to run; the steps should be the same (Amlodipine 08:00, Metformin 08:00 and 20:00, one warning).
 - A plan takes 10–20 s: explain the "nothing is saved" rule while it works.
