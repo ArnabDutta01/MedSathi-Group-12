@@ -1,8 +1,9 @@
-# MedCompanion — Microland Hackathon
+# MedSathi (MedCompanion) — Microland Hackathon
 
 Medicine companion for elderly users: dose schedules, missed-dose alerts, refill reminders,
 caregiver dashboard, bounded AI assistant, accessibility-first (voice-first mode for blind users).
-Case study: `docs/case-study.md`. Plan: `docs/PLAN.md`. API contract: `docs/API.md`.
+All code and docs live in `Group-12/`; paths below are relative to it.
+Case study: `docs/case-study.md`. Plan: `docs/PLAN.md`. API contract: `docs/API.md`. Agent: `docs/AGENT.md`.
 **Live demo 29-Nov. Demo-quality, not production — but every shown flow must work end-to-end.**
 
 ## Session protocol (read this first)
@@ -34,9 +35,9 @@ Case study: `docs/case-study.md`. Plan: `docs/PLAN.md`. API contract: `docs/API.
 
 ## Commands
 (fill in as each app is scaffolded)
-- backend: `cd backend && npm run dev`
-- web: `cd web && npm run dev`
-- mobile: `cd mobile && npx expo start --dev-client`
+- backend: `cd Group-12/backend && npm run dev`
+- web: `cd Group-12/web && npm run dev`
+- mobile: `cd Group-12/mobile && npx expo start --dev-client`
 
 ## Don't read
 `node_modules/`, `dist/`, `build/`, `.expo/`, lockfiles, `*.pptx` — unless debugging a specific library issue.
