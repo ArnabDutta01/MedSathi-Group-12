@@ -7,11 +7,11 @@
 
 - Slice 4 code done, phone check pending: `/today`, take, sync; native Today, SQLite cache + outbox, reminders, offline start. 16 API checks (local API) + offline sync test (mocked phone modules) pass.
 
-- Slice 7 DONE locally: agent tools, loop, proposal store. `npm run verify:agent` (real Claude, openFDA, Supabase) passes; plan took 10–18 s. Not pushed or deployed.
+- Slice 7 DONE and live (28-Nov, `verify:agent` passes against Render, model claude-sonnet-5-5): agent tools, loop, proposal store. `npm run verify:agent` (real Claude, openFDA, Supabase) passes; plan took 10–18 s.
 
 ## Next
 - Slice 4 DONE: reminder, airplane-mode take and TalkBack confirmed on phone 28-Nov. Offline start with expired token not yet checked.
-- Order: 8, 6, then 5 if time (cuttable, push needs FCM), then 10. Before the live demo: push, and set ANTHROPIC_API_KEY (+ ANTHROPIC_MODEL=claude-sonnet-5-5) on Render.
+- Order: 8, 6, then 5 if time (cuttable, push needs FCM), then 10. CRON_SECRET: not on Render yet, local is the placeholder; set a random one in Slice 5.
 - Slice 8: show a wait state for `/agent/plan`. Slice 10: seed medicines need frequency in `instructions`, else the agent asks.
 
 ## Known issues / decisions
